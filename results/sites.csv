@@ -1,0 +1,7 @@
+﻿record_no,sequence_id,site_no,recognition_start_1based,recognition_end_1based,cut_after_bp
+1,DNA_A,1,20,25,20
+1,DNA_A,2,80,85,80
+2,DNA_B,1,10,15,10
+2,DNA_B,2,50,55,50
+3,DNA_C,1,30,35,30
+3,DNA_C,2,90,95,90

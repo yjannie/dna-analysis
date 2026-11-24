@@ -1,0 +1,10 @@
+﻿record_no,sequence_id,fragment_no,start_1based,end_1based,length_bp
+1,DNA_A,1,1,20,20
+1,DNA_A,2,21,80,60
+1,DNA_A,3,81,120,40
+2,DNA_B,1,1,10,10
+2,DNA_B,2,11,50,40
+2,DNA_B,3,51,120,70
+3,DNA_C,1,1,30,30
+3,DNA_C,2,31,90,60
+3,DNA_C,3,91,120,30
