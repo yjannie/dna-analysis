@@ -1,13 +1,28 @@
-"""예상값은 코드 실행 결과가 아니라 FASTA의 G|AATTC 위치로 정했습니다."""
+"""지원 10종의 정해진 절단 규칙과 기존 EcoRI 예상값을 검증합니다."""
 
+from contextlib import redirect_stdout
 import csv
+import io
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 
 from analyze_restriction import (
     analyze_sequence, analyze_fasta, run_analysis, SUMMARY_COLUMNS,
+    SUPPORTED_ENZYMES, SCAN_COLUMNS, get_enzyme, scan_records, run_scan,
 )
+
+
+# 인식 서열과 입력 가닥 절단 오프셋. 실행 결과로 예상값을 만들지 않습니다.
+KNOWN_RULES = [
+    ("EcoRI", "GAATTC", 1), ("BamHI", "GGATCC", 1),
+    ("HindIII", "AAGCTT", 1), ("XhoI", "CTCGAG", 1),
+    ("PstI", "CTGCAG", 5), ("KpnI", "GGTACC", 5),
+    ("EcoRV", "GATATC", 3), ("HaeIII", "GGCC", 2),
+    ("AluI", "AGCT", 2), ("NotI", "GCGGCCGC", 2),
+]
 
 
 class RestrictionTests(unittest.TestCase):
@@ -74,7 +89,8 @@ class RestrictionTests(unittest.TestCase):
             fasta.write_text(">same\nAAGAA\nTTCCC\n>same\nACGT\n>empty\n>bad\nN\n",
                              encoding="utf-8")
             output = base / "results"
-            run_analysis(fasta, output)
+            with redirect_stdout(io.StringIO()):
+                run_analysis(fasta, output)
             with open(output / "summary.csv", encoding="utf-8-sig",
                       newline="") as handle:
                 reader = csv.DictReader(handle)
@@ -96,6 +112,150 @@ class RestrictionTests(unittest.TestCase):
                 path.write_text(text, encoding="utf-8")
                 with self.assertRaises(ValueError):
                     analyze_fasta(path)
+
+    def test_exactly_ten_supported_enzymes(self):
+        self.assertEqual(len(SUPPORTED_ENZYMES), 10)
+        for name, motif, offset in KNOWN_RULES:
+            enzyme = SUPPORTED_ENZYMES[name]
+            self.assertEqual(str(enzyme.site), motif)
+            self.assertEqual(enzyme.fst5, offset)
+            self.assertTrue(enzyme.is_palindromic())
+
+    def test_all_ten_known_cut_coordinates(self):
+        for name, motif, offset in KNOWN_RULES:
+            with self.subTest(enzyme=name):
+                row, sites, fragments = analyze_sequence(1, "example", "AA" + motif + "CC", name)
+                cut = 2 + offset
+                self.assertEqual(row["enzyme"], name)
+                self.assertEqual(row["recognition_starts_1based"], "3")
+                self.assertEqual(row["cut_after_bp"], str(cut))
+                self.assertEqual(row["fragment_lengths_bp"], f"{cut};{len(motif) + 4 - cut}")
+                self.assertEqual(sites[0]["enzyme"], name)
+                self.assertEqual(fragments[1]["enzyme"], name)
+
+    def test_all_ten_exact_motifs(self):
+        for name, motif, offset in KNOWN_RULES:
+            with self.subTest(enzyme=name):
+                row, _, _ = analyze_sequence(1, "exact", motif, name)
+                self.assertEqual(row["fragment_lengths_bp"], f"{offset};{len(motif) - offset}")
+
+    def test_all_ten_tandem_sites(self):
+        for name, motif, offset in KNOWN_RULES:
+            with self.subTest(enzyme=name):
+                row, _, _ = analyze_sequence(1, "twice", motif * 2, name)
+                self.assertEqual(row["site_count"], 2)
+                self.assertEqual(row["fragment_lengths_bp"], f"{offset};{len(motif)};{len(motif) - offset}")
+
+    def test_no_site_for_all_ten(self):
+        for name in SUPPORTED_ENZYMES:
+            row, _, _ = analyze_sequence(1, "none", "AAAAAAAAAAAA", name)
+            self.assertEqual(row["site_count"], 0)
+            self.assertEqual(row["fragment_lengths_bp"], "12")
+
+    def test_psti_start_differs_from_cut(self):
+        row, _, _ = analyze_sequence(1, "psti", "AACTGCAGCC", "PstI")
+        self.assertEqual(row["recognition_starts_1based"], "3")
+        self.assertEqual(row["cut_after_bp"], "7")
+        self.assertEqual(row["fragment_lengths_bp"], "7;3")
+
+    def test_enzymes_are_case_insensitive(self):
+        self.assertEqual(get_enzyme("  bAmHi ")[0], "BamHI")
+        row, _, _ = analyze_sequence(1, "case", "aaggatcccc", "bamhi")
+        self.assertEqual(row["enzyme"], "BamHI")
+        self.assertEqual(row["fragment_lengths_bp"], "3;7")
+
+    def test_unsupported_enzyme_rejected(self):
+        for name in ["", "EcoR1", "BsaI", "__import__('os')", None]:
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                get_enzyme(name)
+
+    def test_scan_order_and_error_rows(self):
+        rows = scan_records([(1, "same", "GAATTC"), (2, "same", ""), (3, "bad", "N")])
+        self.assertEqual(len(rows), 30)
+        self.assertEqual(list(rows[0]), SCAN_COLUMNS)
+        self.assertEqual(rows[0]["enzyme"], "EcoRI")
+        self.assertEqual(rows[0]["site_count"], 1)
+        self.assertEqual(rows[1]["site_count"], 0)
+        self.assertEqual(rows[10]["record_no"], 2)
+        self.assertEqual(rows[10]["status"], "empty_sequence")
+        self.assertEqual(rows[20]["status"], "invalid_character")
+        self.assertEqual(rows[20]["site_count"], "")
+
+    def test_new_example_fasta(self):
+        path = Path(__file__).with_name("multi_enzyme_examples.fasta")
+        rows, _, _ = analyze_fasta(path)
+        self.assertEqual(len(rows), 11)
+        for name, motif, offset in KNOWN_RULES:
+            selected, _, _ = analyze_fasta(path, name)
+            matching = next(row for row in selected if row["sequence_id"] == name + "_example")
+            self.assertEqual(matching["recognition_starts_1based"], "3")
+            self.assertEqual(matching["cut_after_bp"], str(2 + offset))
+
+    def test_selected_detail_and_scan_are_consistent(self):
+        path = Path(__file__).with_name("dna_sequences.fasta")
+        with tempfile.TemporaryDirectory() as directory, redirect_stdout(io.StringIO()):
+            output = Path(directory)
+            summaries = run_analysis(path, output, "AluI")
+            with open(output / "enzyme_scan.csv", encoding="utf-8-sig", newline="") as handle:
+                scan = list(csv.DictReader(handle))
+            self.assertEqual(len(scan), 30)
+            selected = [row for row in scan if row["enzyme"] == "AluI"]
+            for detail, found in zip(summaries, selected):
+                self.assertEqual(str(detail["site_count"]), found["site_count"])
+                self.assertEqual(detail["cut_after_bp"], found["cut_after_bp"])
+
+    def test_scan_only_does_not_generate_details(self):
+        path = Path(__file__).with_name("dna_sequences.fasta")
+        with tempfile.TemporaryDirectory() as directory, redirect_stdout(io.StringIO()):
+            rows = run_scan(path, directory)
+            self.assertEqual(len(rows), 30)
+            self.assertEqual(sorted(p.name for p in Path(directory).iterdir()), ["enzyme_scan.csv"])
+
+    def test_all_invalid_removes_only_own_stale_figures(self):
+        with tempfile.TemporaryDirectory() as directory, redirect_stdout(io.StringIO()):
+            output = Path(directory) / "out"
+            fasta = Path(directory) / "bad.fasta"
+            fasta.write_text(">bad\nN\n>empty\n", encoding="utf-8")
+            output.mkdir()
+            for name in ["digest_map.png", "fragment_lengths.png", "keep.png"]:
+                (output / name).write_bytes(b"previous image")
+            run_analysis(fasta, output, "PstI")
+            self.assertFalse((output / "digest_map.png").exists())
+            self.assertFalse((output / "fragment_lengths.png").exists())
+            self.assertTrue((output / "keep.png").exists())
+
+    def test_cli_list_without_input(self):
+        script = Path(__file__).with_name("analyze_restriction.py")
+        result = subprocess.run([sys.executable, str(script), "--list-enzymes", "--input", "missing.fasta"],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("PstI\tCTGCAG\tCTGCA|G", result.stdout)
+
+    def test_cli_selected_and_scan_modes(self):
+        script = Path(__file__).with_name("analyze_restriction.py")
+        path = Path(__file__).with_name("dna_sequences.fasta")
+        with tempfile.TemporaryDirectory() as directory:
+            for mode in [["--enzyme", "PstI"], ["--scan-all"]]:
+                out = Path(directory) / mode[0].lstrip("-")
+                result = subprocess.run([sys.executable, str(script), "--input", str(path),
+                                         "--output", str(out)] + mode, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertTrue((out / "enzyme_scan.csv").exists())
+                if mode[0] == "--enzyme":
+                    with open(out / "summary.csv", encoding="utf-8-sig", newline="") as handle:
+                        self.assertEqual(next(csv.DictReader(handle))["enzyme"], "PstI")
+                else:
+                    self.assertFalse((out / "summary.csv").exists())
+
+    def test_cli_invalid_and_conflicting_options(self):
+        script = Path(__file__).with_name("analyze_restriction.py")
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "out"
+            for options in [["--enzyme", "EcoR1"], ["--scan-all", "--enzyme", "EcoRI"]]:
+                result = subprocess.run([sys.executable, str(script), "--output", str(output)] + options,
+                                        capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(output.exists())
 
 
 if __name__ == "__main__":
