@@ -6,7 +6,8 @@
 FASTA를 입력받아 효소별 탐색표와 선택 효소의 상세 CSV·그림을 저장합니다.
 
 - 절단 규칙을 확인한 제한효소 10종을 지원합니다.
-- 기본 선택은 EcoRI이며, 효소별 전체 탐색과 선택 효소 상세 분석을 제공합니다.
+- 기본 선택은 EcoRI이며, 기본 실행은 선택한 효소만 분석합니다.
+- 부위·조각별 상세 CSV는 `--detailed`, 지원 효소 전체 탐색은 `--scan-all`을 명시해야 실행합니다.
 - AI 작업 환경에서 자동 테스트 25개 통과를 확인했습니다.
 - 사용자가 본인 컴퓨터에서 직접 실행·수정했는지는 아직 확인하지 않았습니다.
 - 실제 실험과 시간 절감 효과 측정은 하지 않았습니다.
@@ -82,12 +83,13 @@ python3 -m venv .venv
 .venv/bin/python test_restriction.py
 ```
 
-기본 실행은 EcoRI 상세 분석과 같은 FASTA의 지원 효소 10종 탐색을 함께 수행합니다.
-효소 선택은 `--enzyme PstI`, 탐색 전용은 `--scan-all`, 지원 목록은 `--list-enzymes`입니다.
+기본 실행은 EcoRI만 분석합니다. 효소 선택은 `--enzyme PstI`, 상세 CSV 추가 생성은
+`--detailed`, 전체 효소 탐색은 `--scan-all`, 지원 목록은 `--list-enzymes`입니다.
 
 Windows PowerShell:
 ```powershell
 .\.venv\Scripts\python.exe analyze_restriction.py --input my.fasta --enzyme PstI
+.\.venv\Scripts\python.exe analyze_restriction.py --input my.fasta --enzyme PstI --detailed
 .\.venv\Scripts\python.exe analyze_restriction.py --input my.fasta --scan-all --output scan_results
 .\.venv\Scripts\python.exe analyze_restriction.py --list-enzymes
 ```
@@ -95,12 +97,13 @@ Windows PowerShell:
 macOS / Linux:
 ```bash
 .venv/bin/python analyze_restriction.py --input my.fasta --enzyme PstI
+.venv/bin/python analyze_restriction.py --input my.fasta --enzyme PstI --detailed
 .venv/bin/python analyze_restriction.py --input my.fasta --scan-all --output scan_results
 .venv/bin/python analyze_restriction.py --list-enzymes
 ```
 
-선택 효소 상세 결과는 기본적으로 `results`, 탐색 전용 결과는 `results_scan`에 저장합니다.
-상세 실행에서는 효소 전체 탐색표도 `enzyme_scan.csv`로 함께 저장합니다.
+기본 분석과 상세 분석은 `results`, 탐색 전용 결과는 `results_scan`에 저장합니다.
+`--scan-all`은 선택 효소 분석과 별개로 실행되며 두 기능을 자동으로 연이어 실행하지 않습니다.
 테스트 명령의 마지막에 `Ran 25 tests`와 `OK`가 나오면 자동 검사를 통과한 것입니다.
 
 ## Google Colab에서 실행 (선택)
@@ -116,6 +119,7 @@ multi_enzyme_examples.fasta, test_restriction.py, requirements.txt를 업로드�
 다음 셀:
 ```python
 !python analyze_restriction.py --enzyme PstI
+!python analyze_restriction.py --enzyme PstI --detailed
 !python analyze_restriction.py --scan-all
 !python test_restriction.py
 ```
@@ -134,12 +138,14 @@ display(Image(filename="results/fragment_lengths.png"))
 Colab 실행 환경은 초기화될 수 있으므로 필요한 결과는 내려받으세요.
 
 ## 출력
-- results/enzyme_scan.csv: 레코드×효소별 인식 서열·절단 표시·부위 수·위치·상태
-- results/summary.csv: 선택 효소의 레코드별 인식 위치와 조각 길이 목록
-- results/sites.csv: 선택 효소 인식 부위별 시작·끝·절단 위치
-- results/fragments.csv: 선택 효소 조각별 입력 가닥 구간과 길이
-- results/digest_map.png: 선택 효소의 절단 지도
-- results/fragment_lengths.png: 선택 효소 조각 길이 그림
+- 기본 실행 (`results`): `summary.csv`, `digest_map.png`, `fragment_lengths.png`
+- `--detailed` 추가 실행 (`results`): 기본 파일에 `sites.csv`, `fragments.csv` 추가
+- `--scan-all` 실행 (`results_scan`): `enzyme_scan.csv`만 생성
+- `summary.csv`: 레코드별 효소·인식 서열·절단 표시·길이·상태·부위 수와 위치·조각 수·조각 길이 합계
+- `sites.csv`: 선택 효소 인식 부위별 시작·끝·절단 위치 (상세 옵션만)
+- `fragments.csv`: 선택 효소 조각별 입력 가닥 구간과 길이 (상세 옵션만)
+- `enzyme_scan.csv`: 모든 레코드×지원 효소의 인식 서열·절단 표시·부위 수·위치·상태 (전체 탐색만)
+- PNG 두 개는 선택 효소의 절단 지도와 조각 길이 그림입니다.
 
 긴 FASTA 입력도 CSV에는 전체 기록을 저장합니다. 가독성을 위해 지도는 앞 20개 서열,
 조각 길이 그림은 앞 40개 조각만 시각화할 수 있습니다.
@@ -149,8 +155,9 @@ CSV 목록 값은 세미콜론으로 구분합니다. 숫자 0은 정상 분석 
 empty_sequence, invalid_character로 구분합니다. 중복 ID는 record_no로 구분합니다.
 SeqIO는 FASTA를 읽는 동안 일부 공백을 정리할 수 있으므로 원본 파일의
 모든 서식 오류를 검출하는 프로그램은 아닙니다.
-결과는 같은 출력 폴더에 재실행하면 덮어씁니다. 정상 레코드가 하나도 없으면
-새 그림을 만들지 않으므로 이전 그림을 현재 결과로 해석하지 마세요.
+결과는 같은 출력 폴더에 재실행하면 덮어씁니다. 모드를 바꾸면 해당 모드에서
+만들지 않는 이전 CSV·그림만 정리해 오래된 결과가 섞이지 않게 합니다.
+정상 레코드가 하나도 없으면 새 그림을 만들지 않고 이전 그림을 정리합니다.
 
 ## EcoRI 기본 예시의 손 계산 예상값
 | 서열 | 길이 bp | 절단 위치 | 입력 가닥 순서의 조각 길이 bp |
@@ -162,7 +169,7 @@ SeqIO는 FASTA를 읽는 동안 일부 공백을 정리할 수 있으므로 원�
 모두 내부 절단점 2개, 조각 3개, 조각 길이 합 120 bp여야 합니다.
 multi_enzyme_examples.fasta에는 지원 10종 각각의 짧은 확인용 서열이 있습니다.
 테스트는 효소별 인식·절단 규칙, 인식 서열 양 끝의 입력, 반복 부위,
-전체 효소 탐색, 선택 결과와 탐색표의 일치, 오류 및 CLI 동작을 검사합니다.
+전체 효소 탐색, 기본·상세·탐색 모드별 출력 파일, 옵션 충돌과 오류 처리를 검사합니다.
 그림의 가독성은 직접 확인해야 합니다.
 
 ## 도구와 근거
