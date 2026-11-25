@@ -201,6 +201,21 @@ def write_csv(path, columns, rows):
         writer.writerows(rows)
 
 
+GENERATED_OUTPUTS = {
+    "summary.csv", "sites.csv", "fragments.csv", "enzyme_scan.csv",
+    "digest_map.png", "fragment_lengths.png",
+}
+
+
+def prepare_output_dir(output_dir, keep):
+    """이전 실행에서 남은 이 도구의 출력만 정리해 현재 모드를 분명히 합니다."""
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    for filename in GENERATED_OUTPUTS - set(keep):
+        (output_dir / filename).unlink(missing_ok=True)
+    return output_dir
+
+
 def plot_results(summary_path, output_dir):
     """저장된 CSV를 다시 읽어 그래프와 표 사이의 연결을 유지합니다."""
     rows = []
@@ -295,29 +310,28 @@ def print_scan(rows):
 
 def run_scan(input_path, output_dir):
     rows = scan_records(read_fasta(input_path))
-    output_dir = Path(output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
+    output_dir = prepare_output_dir(output_dir, {"enzyme_scan.csv"})
     write_csv(output_dir / "enzyme_scan.csv", SCAN_COLUMNS, rows)
     print_scan(rows)
     print("탐색 결과 저장 위치:", output_dir.resolve())
     return rows
 
 
-def run_analysis(input_path, output_dir, enzyme_name="EcoRI"):
+def run_analysis(input_path, output_dir, enzyme_name="EcoRI", detailed=False):
     canonical_name, _ = get_enzyme(enzyme_name)
     records = read_fasta(input_path)
     summaries, sites, fragments = analyze_records(records, canonical_name)
-    scan = scan_records(records)
-    output_dir = Path(output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
+    keep = {"summary.csv", "digest_map.png", "fragment_lengths.png"}
+    if detailed:
+        keep.update({"sites.csv", "fragments.csv"})
+    output_dir = prepare_output_dir(output_dir, keep)
     summary_path = output_dir / "summary.csv"
     write_csv(summary_path, SUMMARY_COLUMNS, summaries)
-    write_csv(output_dir / "sites.csv", SITE_COLUMNS, sites)
-    write_csv(output_dir / "fragments.csv", FRAGMENT_COLUMNS, fragments)
-    write_csv(output_dir / "enzyme_scan.csv", SCAN_COLUMNS, scan)
+    if detailed:
+        write_csv(output_dir / "sites.csv", SITE_COLUMNS, sites)
+        write_csv(output_dir / "fragments.csv", FRAGMENT_COLUMNS, fragments)
     plot_results(summary_path, output_dir)
-    print_scan(scan)
-    print("\n선택 효소 상세 결과:", canonical_name)
+    print("\n선택 효소 분석 결과:", canonical_name)
     for row in summaries:
         print(row["sequence_id"], "|", canonical_name, "|", row["status"], "| 조각 길이(bp):",
               row["fragment_lengths_bp"])
@@ -327,14 +341,18 @@ def run_analysis(input_path, output_dir, enzyme_name="EcoRI"):
 
 def main():
     base = Path(__file__).resolve().parent
-    parser = argparse.ArgumentParser(description="제한효소 10종 탐색·선택 효소의 예상 절단 분석")
+    parser = argparse.ArgumentParser(description="선택한 제한효소의 예상 절단 분석 또는 지원 효소 전체 탐색")
     parser.add_argument("--input", type=Path, default=base / "dna_sequences.fasta")
-    parser.add_argument("--output", type=Path, help="결과 폴더 (상세: results, 탐색 전용: results_scan)")
+    parser.add_argument("--output", type=Path, help="결과 폴더 (기본 분석: results, 전체 탐색: results_scan)")
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--enzyme", default="EcoRI", help="상세 분석 효소 (기본: EcoRI)")
+    group.add_argument("--enzyme", default="EcoRI", help="분석 효소 (기본: EcoRI)")
     group.add_argument("--scan-all", action="store_true", help="지원 효소 10종을 각각 탐색해 표만 저장")
     group.add_argument("--list-enzymes", action="store_true", help="지원 효소·인식 서열·입력 가닥 절단 표시")
+    parser.add_argument("--detailed", action="store_true",
+                        help="선택 효소 분석에 sites.csv와 fragments.csv 추가 생성")
     args = parser.parse_args()
+    if args.detailed and (args.scan_all or args.list_enzymes):
+        parser.error("--detailed는 선택 효소 분석에서만 사용할 수 있습니다.")
     try:
         if args.list_enzymes:
             print("효소\t인식 서열\t입력 가닥 절단 표시 (5′→3′)")
@@ -345,7 +363,8 @@ def main():
         elif args.scan_all:
             run_scan(args.input, args.output or base / "results_scan")
         else:
-            run_analysis(args.input, args.output or base / "results", args.enzyme)
+            run_analysis(args.input, args.output or base / "results", args.enzyme,
+                         detailed=args.detailed)
     except (OSError, ValueError) as error:
         parser.exit(1, "분석하지 못했어요: " + str(error) + "\n")
 

@@ -11,6 +11,7 @@ import unittest
 
 from analyze_restriction import (
     analyze_sequence, analyze_fasta, run_analysis, SUMMARY_COLUMNS,
+    SITE_COLUMNS, FRAGMENT_COLUMNS,
     SUPPORTED_ENZYMES, SCAN_COLUMNS, get_enzyme, scan_records, run_scan,
 )
 
@@ -89,6 +90,10 @@ class RestrictionTests(unittest.TestCase):
             fasta.write_text(">same\nAAGAA\nTTCCC\n>same\nACGT\n>empty\n>bad\nN\n",
                              encoding="utf-8")
             output = base / "results"
+            output.mkdir()
+            (output / "sites.csv").write_text("old detail", encoding="utf-8")
+            (output / "fragments.csv").write_text("old detail", encoding="utf-8")
+            (output / "enzyme_scan.csv").write_text("old scan", encoding="utf-8")
             with redirect_stdout(io.StringIO()):
                 run_analysis(fasta, output)
             with open(output / "summary.csv", encoding="utf-8-sig",
@@ -104,6 +109,10 @@ class RestrictionTests(unittest.TestCase):
             self.assertEqual(rows[3]["site_count"], "")
             for name in ["digest_map.png", "fragment_lengths.png"]:
                 self.assertGreater((output / name).stat().st_size, 0)
+            self.assertEqual(
+                sorted(path.name for path in output.iterdir()),
+                ["digest_map.png", "fragment_lengths.png", "summary.csv"],
+            )
 
     def test_empty_and_nonfasta_files(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -191,25 +200,41 @@ class RestrictionTests(unittest.TestCase):
             self.assertEqual(matching["recognition_starts_1based"], "3")
             self.assertEqual(matching["cut_after_bp"], str(2 + offset))
 
-    def test_selected_detail_and_scan_are_consistent(self):
+    def test_basic_and_detailed_output_modes(self):
         path = Path(__file__).with_name("dna_sequences.fasta")
         with tempfile.TemporaryDirectory() as directory, redirect_stdout(io.StringIO()):
             output = Path(directory)
-            summaries = run_analysis(path, output, "AluI")
-            with open(output / "enzyme_scan.csv", encoding="utf-8-sig", newline="") as handle:
-                scan = list(csv.DictReader(handle))
-            self.assertEqual(len(scan), 30)
-            selected = [row for row in scan if row["enzyme"] == "AluI"]
-            for detail, found in zip(summaries, selected):
-                self.assertEqual(str(detail["site_count"]), found["site_count"])
-                self.assertEqual(detail["cut_after_bp"], found["cut_after_bp"])
+            basic = run_analysis(path, output, "AluI")
+            with open(output / "summary.csv", encoding="utf-8-sig", newline="") as handle:
+                reader = csv.DictReader(handle)
+                basic_rows = list(reader)
+                self.assertEqual(reader.fieldnames, SUMMARY_COLUMNS)
+            self.assertEqual(len(basic_rows), len(basic))
+            self.assertEqual(basic_rows[0]["enzyme"], "AluI")
+            self.assertEqual(
+                sorted(item.name for item in output.iterdir()),
+                ["digest_map.png", "fragment_lengths.png", "summary.csv"],
+            )
+
+            run_analysis(path, output, "AluI", detailed=True)
+            self.assertEqual(
+                sorted(item.name for item in output.iterdir()),
+                ["digest_map.png", "fragment_lengths.png", "fragments.csv", "sites.csv", "summary.csv"],
+            )
+            with open(output / "sites.csv", encoding="utf-8-sig", newline="") as handle:
+                self.assertEqual(csv.DictReader(handle).fieldnames, SITE_COLUMNS)
+            with open(output / "fragments.csv", encoding="utf-8-sig", newline="") as handle:
+                self.assertEqual(csv.DictReader(handle).fieldnames, FRAGMENT_COLUMNS)
 
     def test_scan_only_does_not_generate_details(self):
         path = Path(__file__).with_name("dna_sequences.fasta")
         with tempfile.TemporaryDirectory() as directory, redirect_stdout(io.StringIO()):
-            rows = run_scan(path, directory)
+            output = Path(directory)
+            for filename in ["summary.csv", "sites.csv", "fragments.csv", "digest_map.png", "fragment_lengths.png"]:
+                (output / filename).write_text("stale", encoding="utf-8")
+            rows = run_scan(path, output)
             self.assertEqual(len(rows), 30)
-            self.assertEqual(sorted(p.name for p in Path(directory).iterdir()), ["enzyme_scan.csv"])
+            self.assertEqual(sorted(p.name for p in output.iterdir()), ["enzyme_scan.csv"])
 
     def test_all_invalid_removes_only_own_stale_figures(self):
         with tempfile.TemporaryDirectory() as directory, redirect_stdout(io.StringIO()):
@@ -235,23 +260,37 @@ class RestrictionTests(unittest.TestCase):
         script = Path(__file__).with_name("analyze_restriction.py")
         path = Path(__file__).with_name("dna_sequences.fasta")
         with tempfile.TemporaryDirectory() as directory:
-            for mode in [["--enzyme", "PstI"], ["--scan-all"]]:
-                out = Path(directory) / mode[0].lstrip("-")
+            modes = [
+                ("default", []),
+                ("selected", ["--enzyme", "PstI"]),
+                ("detailed", ["--enzyme", "PstI", "--detailed"]),
+                ("scan", ["--scan-all"]),
+            ]
+            for label, options in modes:
+                out = Path(directory) / label
                 result = subprocess.run([sys.executable, str(script), "--input", str(path),
-                                         "--output", str(out)] + mode, capture_output=True, text=True)
+                                         "--output", str(out)] + options, capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertTrue((out / "enzyme_scan.csv").exists())
-                if mode[0] == "--enzyme":
+                names = sorted(item.name for item in out.iterdir())
+                if label in ("default", "selected"):
+                    self.assertEqual(names, ["digest_map.png", "fragment_lengths.png", "summary.csv"])
                     with open(out / "summary.csv", encoding="utf-8-sig", newline="") as handle:
-                        self.assertEqual(next(csv.DictReader(handle))["enzyme"], "PstI")
+                        self.assertEqual(next(csv.DictReader(handle))["enzyme"], "EcoRI" if label == "default" else "PstI")
+                elif label == "detailed":
+                    self.assertEqual(names, ["digest_map.png", "fragment_lengths.png", "fragments.csv", "sites.csv", "summary.csv"])
                 else:
-                    self.assertFalse((out / "summary.csv").exists())
+                    self.assertEqual(names, ["enzyme_scan.csv"])
 
     def test_cli_invalid_and_conflicting_options(self):
         script = Path(__file__).with_name("analyze_restriction.py")
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "out"
-            for options in [["--enzyme", "EcoR1"], ["--scan-all", "--enzyme", "EcoRI"]]:
+            for options in [
+                ["--enzyme", "EcoR1"],
+                ["--scan-all", "--enzyme", "EcoRI"],
+                ["--scan-all", "--detailed"],
+                ["--list-enzymes", "--detailed"],
+            ]:
                 result = subprocess.run([sys.executable, str(script), "--output", str(output)] + options,
                                         capture_output=True, text=True)
                 self.assertNotEqual(result.returncode, 0)
