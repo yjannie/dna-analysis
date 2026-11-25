@@ -13,29 +13,6 @@ FASTA를 입력받아 효소별 탐색표와 선택 효소의 상세 CSV·그림
 - 실제 실험과 시간 절감 효과 측정은 하지 않았습니다.
 - 수업의 확정 평가표는 없으므로 적합성과 최종 범위는 교수님께 확인해야 합니다.
 
-## 주차별 기록: 총 4회
-11월 19일의 학습·발표·피드백은 학생이 전달한 실제 활동입니다.
-나머지 회차는 해당 날짜에 수행한 학습·개발·검증 내용을 추가할 기록입니다.
-현재 정리일은 2026-11-25이며, 미래 회차의 계획을 수행 완료로 표시하지 않습니다.
-
-| 회차 | 날짜 | 기록 내용 | 현재 상태 |
-|---|---|---|---|
-| 1 | [11/19](docs/weeks/01-2026-11-19.md) | 제한효소 학습, 개발 주제 1분 발표, 교수님 피드백 | 실제 활동 기록 |
-| 2 | [11/26](docs/weeks/02-2026-11-26.md) | FASTA 처리·절단 좌표·효소별 분석 기능 학습 | 코드 업데이트됨, 회차 기록은 직접 보완 |
-| 3 | [12/3](docs/weeks/03-2026-12-03.md) | 효소 종류 확대와 범용성 개선, 테스트 확장 | 기능 초안 구현, 회차 기록 예정 |
-| 4 | [최종](docs/weeks/04-final.md) | 완성 기능, 최종 실행·검증, 한계와 회고 | 날짜 미정·미완료 |
-
-### 11/19 피드백과 개선 방향
-처음에는 EcoRI 한 종류만 분석하려고 했지만, 교수님으로부터 효소 종류를 늘리는 등
-범용성을 더 생각해 보라는 피드백을 받았습니다(학생이 전달한 내용의 요약).
-현재 버전은 **지원 효소 10종을 개별 탐색**하고 선택 효소 1종의 상세 절단 패턴을 계산합니다.
-이는 검증한 효소 목록이지 모든 제한효소를 뜻하지 않습니다. 여러 효소를 동시에
-사용하는 이중 절단은 지원하지 않습니다. 선형 DNA·완전 절단 조건은 유지합니다.
-
-## 학습과 진행 기록
-- 위 주차별 기록에서 남아 있는 회차 문서를 확인할 수 있습니다.
-- [실행 환경과 검증 기록](VERIFICATION.md)
-
 ## 목적
 **여러 FASTA 서열에 대해 지원 제한효소를 탐색하고, 선택한 효소의 예상 절단 결과를
 자동 계산·저장·시각화하는 것**입니다. 예시 데이터 비교는 프로그램 검증용입니다.
@@ -106,37 +83,6 @@ macOS / Linux:
 `--scan-all`은 선택 효소 분석과 별개로 실행되며 두 기능을 자동으로 연이어 실행하지 않습니다.
 테스트 명령의 마지막에 `Ran 25 tests`와 `OK`가 나오면 자동 검사를 통과한 것입니다.
 
-## Google Colab에서 실행 (선택)
-왼쪽 파일 메뉴에 analyze_restriction.py, dna_sequences.fasta,
-multi_enzyme_examples.fasta, test_restriction.py, requirements.txt를 업로드합니다.
-일반 사용 시 예시 FASTA 중 하나를 입력으로 골라 사용할 수 있습니다.
-
-첫 셀:
-```python
-%pip install -r requirements.txt
-```
-
-다음 셀:
-```python
-!python analyze_restriction.py --enzyme PstI
-!python analyze_restriction.py --enzyme PstI --detailed
-!python analyze_restriction.py --scan-all
-!python test_restriction.py
-```
-
-그림 표시:
-```python
-from IPython.display import display, Image
-display(Image(filename="results/digest_map.png"))
-display(Image(filename="results/fragment_lengths.png"))
-```
-
-일반 Python 환경에서는 `python -m pip install -r requirements.txt` 후
-`python analyze_restriction.py`, `python test_restriction.py` 순서로 실행합니다.
-기본 입력과 결과 위치는 스크립트가 있는 폴더 기준입니다.
-다른 FASTA는 `python analyze_restriction.py --input my.fasta --output my_results`로 분석합니다.
-Colab 실행 환경은 초기화될 수 있으므로 필요한 결과는 내려받으세요.
-
 ## 출력
 - 기본 실행 (`results`): `summary.csv`, `digest_map.png`, `fragment_lengths.png`
 - `--detailed` 추가 실행 (`results`): 기본 파일에 `sites.csv`, `fragments.csv` 추가
@@ -158,30 +104,3 @@ SeqIO는 FASTA를 읽는 동안 일부 공백을 정리할 수 있으므로 원�
 결과는 같은 출력 폴더에 재실행하면 덮어씁니다. 모드를 바꾸면 해당 모드에서
 만들지 않는 이전 CSV·그림만 정리해 오래된 결과가 섞이지 않게 합니다.
 정상 레코드가 하나도 없으면 새 그림을 만들지 않고 이전 그림을 정리합니다.
-
-## EcoRI 기본 예시의 손 계산 예상값
-| 서열 | 길이 bp | 절단 위치 | 입력 가닥 순서의 조각 길이 bp |
-|---|---:|---|---|
-| DNA_A | 120 | 20, 80 | 20, 60, 40 |
-| DNA_B | 120 | 10, 50 | 10, 40, 70 |
-| DNA_C | 120 | 30, 90 | 30, 60, 30 |
-
-모두 내부 절단점 2개, 조각 3개, 조각 길이 합 120 bp여야 합니다.
-multi_enzyme_examples.fasta에는 지원 10종 각각의 짧은 확인용 서열이 있습니다.
-테스트는 효소별 인식·절단 규칙, 인식 서열 양 끝의 입력, 반복 부위,
-전체 효소 탐색, 기본·상세·탐색 모드별 출력 파일, 옵션 충돌과 오류 처리를 검사합니다.
-그림의 가독성은 직접 확인해야 합니다.
-
-## 도구와 근거
-Biopython SeqIO는 FASTA 읽기, Bio.Restriction은 효소별 절단 좌표 계산,
-csv는 결과 전달, Matplotlib은 선택 효소 그림 저장을 담당합니다.
-인식 서열 직접 탐색과 라이브러리 절단 좌표를 서로 대조합니다.
-Biopython 공식 문서: https://biopython.org/docs/latest/api/Bio.Restriction.html
-
-## 한계와 해석
-이 프로그램은 검증한 10종만 지원하며 전체 제한효소를 구현한 것이 아닙니다.
-교육용 FASTA는 자연 서열의 분포나 실험 성공률을 보여주지 않습니다.
-메틸화·실제 반응 조건·원형 DNA·여러 효소의 동시 절단은 계산하지 않으며,
-그림은 전기영동 밴드 예측이 아닙니다. 새 효소는 인식 서열뿐 아니라 양 가닥의
-절단 위치, 경계 사례, 조각 길이 검증을 추가한 뒤 지원 목록에 넣어야 합니다.
-실행 환경과 실제 테스트 기록은 VERIFICATION.md에 별도로 적습니다.
