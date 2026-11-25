@@ -10,3 +10,7 @@ __pycache__/
 *.log
 .DS_Store
 Thumbs.db
+
+# Generated analysis output folders
+results/
+results_scan/
