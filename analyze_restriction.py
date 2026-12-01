@@ -317,19 +317,17 @@ def run_scan(input_path, output_dir):
     return rows
 
 
-def run_analysis(input_path, output_dir, enzyme_name="EcoRI", detailed=False):
+def run_analysis(input_path, output_dir, enzyme_name="EcoRI"):
     canonical_name, _ = get_enzyme(enzyme_name)
     records = read_fasta(input_path)
     summaries, sites, fragments = analyze_records(records, canonical_name)
-    keep = {"summary.csv", "digest_map.png", "fragment_lengths.png"}
-    if detailed:
-        keep.update({"sites.csv", "fragments.csv"})
+    keep = {"summary.csv", "sites.csv", "fragments.csv",
+            "digest_map.png", "fragment_lengths.png"}
     output_dir = prepare_output_dir(output_dir, keep)
     summary_path = output_dir / "summary.csv"
     write_csv(summary_path, SUMMARY_COLUMNS, summaries)
-    if detailed:
-        write_csv(output_dir / "sites.csv", SITE_COLUMNS, sites)
-        write_csv(output_dir / "fragments.csv", FRAGMENT_COLUMNS, fragments)
+    write_csv(output_dir / "sites.csv", SITE_COLUMNS, sites)
+    write_csv(output_dir / "fragments.csv", FRAGMENT_COLUMNS, fragments)
     plot_results(summary_path, output_dir)
     print("\n선택 효소 분석 결과:", canonical_name)
     for row in summaries:
@@ -351,8 +349,6 @@ def main():
     group.add_argument("--enzyme", default="EcoRI", help="분석 효소 (기본: EcoRI)")
     group.add_argument("--scan-all", action="store_true", help="지원 효소 10종을 각각 탐색해 표만 저장")
     group.add_argument("--list-enzymes", action="store_true", help="지원 효소·인식 서열·입력 가닥 절단 표시")
-    parser.add_argument("--detailed", action="store_true",
-                        help="선택 효소 분석에 sites.csv와 fragments.csv 추가 생성")
     args = parser.parse_args()
 
     # --input을 직접 지정하지 않았다면, 사용자가 분석할 FASTA 파일을 선택합니다.
@@ -376,10 +372,8 @@ def main():
                 return
             args.input = Path(selected)
         except Exception as error:
-            parser.exit(1, "파일 선택 창을 열지 못했어요: " + str(error) + "\\n")
+            parser.exit(1, "파일 선택 창을 열지 못했어요: " + str(error) + "\n")
 
-    if args.detailed and (args.scan_all or args.list_enzymes):
-        parser.error("--detailed는 선택 효소 분석에서만 사용할 수 있습니다.")
     try:
         if args.list_enzymes:
             print("효소\t인식 서열\t입력 가닥 절단 표시 (5′→3′)")
@@ -390,8 +384,7 @@ def main():
         elif args.scan_all:
             run_scan(args.input, args.output or base / "results_scan")
         else:
-            run_analysis(args.input, args.output or base / "results", args.enzyme,
-                         detailed=args.detailed)
+            run_analysis(args.input, args.output or base / "results", args.enzyme)
     except (OSError, ValueError) as error:
         parser.exit(1, "분석하지 못했어요: " + str(error) + "\n")
 
