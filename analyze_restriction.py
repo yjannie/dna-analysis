@@ -342,7 +342,10 @@ def run_analysis(input_path, output_dir, enzyme_name="EcoRI", detailed=False):
 def main():
     base = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description="선택한 제한효소의 예상 절단 분석 또는 지원 효소 전체 탐색")
-    parser.add_argument("--input", type=Path, default=base / "dna_sequences.fasta")
+    parser.add_argument(
+        "--input", type=Path,
+        help="분석할 FASTA 파일 경로 (생략하면 파일 선택 창이 열립니다)"
+    )
     parser.add_argument("--output", type=Path, help="결과 폴더 (기본 분석: results, 전체 탐색: results_scan)")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--enzyme", default="EcoRI", help="분석 효소 (기본: EcoRI)")
@@ -351,6 +354,30 @@ def main():
     parser.add_argument("--detailed", action="store_true",
                         help="선택 효소 분석에 sites.csv와 fragments.csv 추가 생성")
     args = parser.parse_args()
+
+    # --input을 직접 지정하지 않았다면, 사용자가 분석할 FASTA 파일을 선택합니다.
+    if args.input is None and not args.list_enzymes:
+        try:
+            import tkinter as tk
+            from tkinter import filedialog, messagebox
+
+            root = tk.Tk()
+            root.withdraw()
+            selected = filedialog.askopenfilename(
+                title="분석할 FASTA 파일을 선택하세요",
+                filetypes=[
+                    ("FASTA files", "*.fasta *.fa *.fna *.fas"),
+                    ("All files", "*.*"),
+                ],
+            )
+            root.destroy()
+            if not selected:
+                print("파일 선택을 취소했습니다.")
+                return
+            args.input = Path(selected)
+        except Exception as error:
+            parser.exit(1, "파일 선택 창을 열지 못했어요: " + str(error) + "\\n")
+
     if args.detailed and (args.scan_all or args.list_enzymes):
         parser.error("--detailed는 선택 효소 분석에서만 사용할 수 있습니다.")
     try:
@@ -371,3 +398,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
