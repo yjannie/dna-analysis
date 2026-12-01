@@ -1,0 +1,2 @@
+﻿record_no,sequence_id,enzyme,recognition_sequence,cut_pattern,length_bp,status,site_count,recognition_starts_1based,cut_after_bp,fragment_count,fragment_lengths_bp,fragment_sum_bp
+1,NC_001416.1,EcoRI,GAATTC,G^AATT_C,48502,ok,5,21226;26104;31747;39168;44972,21226;26104;31747;39168;44972,6,21226;4878;5643;7421;5804;3530,48502
