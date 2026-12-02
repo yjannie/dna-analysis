@@ -374,7 +374,7 @@ def main():
         except Exception as error:
             parser.exit(1, "파일 선택 창을 열지 못했어요: " + str(error) + "\n")
 
-    try:
+       try:
         if args.list_enzymes:
             print("효소\t인식 서열\t입력 가닥 절단 표시 (5′→3′)")
             for name, enzyme in SUPPORTED_ENZYMES.items():
@@ -382,9 +382,12 @@ def main():
                 cut = int(enzyme.fst5)
                 print(name, site, site[:cut] + "|" + site[cut:], sep="\t")
         elif args.scan_all:
-            run_scan(args.input, args.output or base / "results_scan")
+            out = args.output or base / "results" / (args.input.stem + "_scan")
+            run_scan(args.input, out)
         else:
-            run_analysis(args.input, args.output or base / "results", args.enzyme)
+            canonical_name, _ = get_enzyme(args.enzyme)
+            out = args.output or base / "results" / (args.input.stem + "_" + canonical_name)
+            run_analysis(args.input, out, canonical_name)
     except (OSError, ValueError) as error:
         parser.exit(1, "분석하지 못했어요: " + str(error) + "\n")
 
