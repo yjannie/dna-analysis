@@ -374,7 +374,7 @@ def main():
         except Exception as error:
             parser.exit(1, "파일 선택 창을 열지 못했어요: " + str(error) + "\n")
 
-        try:
+    try:
         if args.list_enzymes:
             print("효소\t인식 서열\t입력 가닥 절단 표시 (5′→3′)")
             for name, enzyme in SUPPORTED_ENZYMES.items():
