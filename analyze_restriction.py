@@ -64,15 +64,6 @@ def get_enzyme(name):
 def join_numbers(values):
     return ";".join(map(str, values))
 
-def error_summary(record_no, sequence_id, raw_sequence, enzyme_name, status):
-    """분석 중 오류가 난 레코드를 계산값 없이 상태만 남겨 보존합니다."""
-    canonical_name, enzyme = get_enzyme(enzyme_name)
-    summary = dict.fromkeys(SUMMARY_COLUMNS, "")
-    summary.update(record_no=record_no, sequence_id=sequence_id,
-                   enzyme=canonical_name, recognition_sequence=str(enzyme.site),
-                   cut_pattern=enzyme.elucidate(),
-                   length_bp=len(str(raw_sequence).strip()), status=status)
-    return summary
 
 def analyze_sequence(record_no, sequence_id, raw_sequence, enzyme_name="EcoRI"):
     """한 레코드 -> 요약 1행, 인식 부위 행 목록, 조각 행 목록.
@@ -176,16 +167,9 @@ def analyze_records(records, enzyme_name="EcoRI"):
     sites = []
     fragments = []
     for number, sequence_id, sequence in records:
-        try:
-            summary, record_sites, record_fragments = analyze_sequence(
-                number, sequence_id, sequence, enzyme_name
-            )
-        except ValueError as error:
-            print("경고:", number, sequence_id, "분석 실패, 건너뜁니다 ->", error)
-            summary = error_summary(number, sequence_id, sequence,
-                                    enzyme_name, "analysis_error")
-            record_sites = []
-            record_fragments = []
+        summary, record_sites, record_fragments = analyze_sequence(
+            number, sequence_id, sequence, enzyme_name
+        )
         summaries.append(summary)
         sites.extend(record_sites)
         fragments.extend(record_fragments)
@@ -202,17 +186,13 @@ def scan_records(records):
     rows = []
     for number, sequence_id, sequence in records:
         for enzyme_name in SUPPORTED_ENZYMES:
-            try:
-                summary, _, _ = analyze_sequence(number, sequence_id, sequence, enzyme_name)
-            except ValueError as error:
-                print("경고:", number, sequence_id, enzyme_name, "분석 실패 ->", error)
-                summary = error_summary(number, sequence_id, sequence,
-                                        enzyme_name, "analysis_error")
+            summary, _, _ = analyze_sequence(number, sequence_id, sequence, enzyme_name)
             row = {}
             for column in SCAN_COLUMNS:
                 row[column] = summary[column]
             rows.append(row)
     return rows
+
 
 def write_csv(path, columns, rows):
     with open(path, "w", encoding="utf-8-sig", newline="") as handle:
@@ -402,12 +382,9 @@ def main():
                 cut = int(enzyme.fst5)
                 print(name, site, site[:cut] + "|" + site[cut:], sep="\t")
         elif args.scan_all:
-            out = args.output or base / "results" / (args.input.stem + "_scan")
-            run_scan(args.input, out)
+            run_scan(args.input, args.output or base / "results_scan")
         else:
-            canonical_name, _ = get_enzyme(args.enzyme)
-            out = args.output or base / "results" / (args.input.stem + "_" + canonical_name)
-            run_analysis(args.input, out, canonical_name)
+            run_analysis(args.input, args.output or base / "results", args.enzyme)
     except (OSError, ValueError) as error:
         parser.exit(1, "분석하지 못했어요: " + str(error) + "\n")
 
