@@ -698,7 +698,6 @@ elif page == "데이터 관리":
         st.divider()
 
         for i, record in enumerate(records):
-
             col = st.columns([0.5, 1.5, 1.5, 3, 1])
 
             with col[0]:
@@ -998,3 +997,297 @@ elif page == "개별 분석":
                             result = analyze_sequence(
                                 record.sequence,
                                 enzyme,
+                                topology
+                            )
+
+                            all_results.append({
+                                "제한효소": enzyme,
+                                "인식 부위 수": result["site_count"],
+                                "예상 절편 수": result["fragment_count"],                  
+                                "DNA 길이 (bp)": result["length_bp"]
+                            })
+
+                    st.session_state.all_enzyme_results = all_results
+                    st.session_state.all_enzyme_record = record.species
+
+                except Exception as exc:
+                    st.error(f"전체 효소 분석 오류: {exc}")
+
+            all_results = st.session_state.get(
+                "all_enzyme_results", None
+            )
+
+            if all_results is not None:
+
+                st.divider()
+                st.markdown("### 전체 제한효소 분석 결과")
+
+                st.write(
+                    f"분석 대상: **{st.session_state.all_enzyme_record}**"
+                )
+
+                all_df = pd.DataFrame(all_results)
+
+                st.dataframe(
+                    all_df,
+                    use_container_width=True,
+                    hide_index=True
+                )
+
+                st.markdown("### 제한효소별 인식 부위 수")
+
+                chart = px.bar(
+                    all_df,
+                    x="제한효소",
+                    y="인식 부위 수",
+                    color="제한효소",
+                    title="Recognition Sites by Restriction Enzyme"
+                )
+
+                chart.update_layout(
+                    showlegend=False,
+                    plot_bgcolor="white",
+                    paper_bgcolor="white",
+                    xaxis_title="Restriction enzyme",
+                    yaxis_title="Number of recognition sites"
+                )
+
+                st.plotly_chart(
+                    chart,
+                    use_container_width=True
+                )
+                                               
+
+                render_downloads(
+                    "individual_all_enzymes",
+                    {
+                        "analysis_table": all_df
+                    },
+                    {
+                        "recognition_sites_chart": chart
+                    }
+                )
+
+
+
+# ==================================================
+# 9. 제한효소 절단 패턴 비교
+# ==================================================
+
+elif page == "제한효소 절단 패턴 비교":
+
+    st.markdown("## 제한효소 절단 패턴 비교")
+    st.caption(
+        "여러 DNA 서열의 제한효소 인식 부위 수와 예상 절단 양상을 비교합니다."
+    )
+
+    records = st.session_state.records
+
+    if len(records) < 2:
+
+        st.warning(
+            "비교 분석을 위해 최소 2개의 DNA 서열이 필요합니다."
+        )
+
+    else:
+
+        enzyme_names = [
+            e.__name__ for e in ENZYMES
+        ]
+
+        analysis_mode = st.radio(
+            "분석 방식",
+            ["단일 효소 분석", "전체 효소 분석"],
+            horizontal=True
+        )
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+            st.info(f"비교 대상 DNA: {len(records)}개")
+
+        with col2:
+            st.info(f"DNA 구조: {topology}")
+
+        # =====================================
+        # 단일 효소 분석
+        # =====================================
+
+        if analysis_mode == "단일 효소 분석":
+
+            selected_enzyme = st.selectbox(
+                "제한효소",
+                enzyme_names
+            )
+
+            if st.button("분석 실행", type="primary"):
+
+                comparison_results = []
+
+                try:
+                    with st.spinner("DNA 서열을 비교 분석하고 있습니다..."):
+
+                        for record in records:
+
+                            result = analyze_sequence(
+                                record.sequence,
+                                selected_enzyme,
+                                topology
+                            )
+
+                            comparison_results.append({
+                                "Species": record.species,
+                                "FASTA ID": record.record_id,
+                                "DNA 길이 (bp)": result["length_bp"],
+                                "인식 부위 수": result["site_count"],
+                                "예상 절편 수": result["fragment_count"],
+                            })
+
+                    st.session_state.comparison_single_results = comparison_results
+                    st.session_state.comparison_single_enzyme = selected_enzyme
+
+                except Exception as exc:
+                    st.error(f"분석 오류: {exc}")
+
+            comparison_results = st.session_state.get(
+                "comparison_single_results", None
+            )
+
+            if comparison_results is not None:
+
+                st.divider()
+                st.markdown("### 단일 효소 분석 결과")
+
+                st.write(
+                    f"분석 제한효소: **{st.session_state.comparison_single_enzyme}**"
+                )
+
+                comparison_df = pd.DataFrame(comparison_results)
+
+                st.dataframe(
+                    comparison_df,
+                    use_container_width=True,
+                    hide_index=True
+                )
+
+                st.markdown("### DNA 서열별 인식 부위 수 비교")
+
+                chart = px.bar(
+                    comparison_df,
+                    x="FASTA ID",
+                    y="인식 부위 수",
+                    color="Species",
+                    barmode="group",
+                    color_discrete_sequence=px.colors.qualitative.Set2,
+                    title="Recognition Sites by DNA Sequence"
+                )
+
+                chart.update_layout(
+                    plot_bgcolor="white",
+                    paper_bgcolor="white",
+                    xaxis_title="DNA sequence",
+                    yaxis_title="Number of recognition sites"
+                )
+
+                st.plotly_chart(
+                    chart,
+                    use_container_width=True
+                )
+                
+                render_downloads(
+                    "single_enzyme_comparison",
+                    {
+                        "comparison_table": comparison_df
+                    },
+                    {
+                        "recognition_sites_chart": chart
+                    }
+                )
+
+        # =====================================
+        # 전체 효소 분석
+        # =====================================
+
+        else:
+
+            if st.button("전체 효소 분석 실행", type="primary"):
+
+                all_results = []
+
+                try:
+                    with st.spinner("전체 제한효소와 DNA 서열을 분석하고 있습니다..."):
+
+                        for record in records:
+
+                             for enzyme in enzyme_names:
+
+                                result = analyze_sequence(
+                                    record.sequence,
+                                    enzyme,
+                                    topology
+                                )
+
+                                all_results.append({
+                                    "Species": record.species,
+                                    "FASTA ID": record.record_id,
+                                    "제한효소": enzyme,
+                                    "DNA 길이 (bp)": result["length_bp"],
+                                    "인식 부위 수": result["site_count"],
+                                    "예상 절편 수": result["fragment_count"],                 
+                                })
+
+                    st.session_state.comparison_all_results = all_results
+
+                except Exception as exc:
+                    st.error(f"전체 효소 분석 오류: {exc}")
+
+            all_results = st.session_state.get(
+                "comparison_all_results", None
+            )
+
+            if all_results is not None:
+
+                st.divider()
+                st.markdown("### 전체 효소 분석 결과")
+
+                all_df = pd.DataFrame(all_results)
+
+                st.dataframe(
+                    all_df,
+                    use_container_width=True,
+                    hide_index=True
+                )
+
+                st.markdown("### DNA 서열별 제한효소 인식 부위 수")
+
+                chart = px.bar(
+                    all_df,
+                    x="제한효소",
+                    y="인식 부위 수",
+                    color="Species",
+                    barmode="group",
+                    title="Recognition Sites by Enzyme and DNA Sequence"
+                )
+
+                chart.update_layout(
+                    plot_bgcolor="white",
+                    paper_bgcolor="white",
+                    xaxis_title="Restriction enzyme",
+                    yaxis_title="Number of recognition sites"
+                )
+
+                st.plotly_chart(
+                    chart,
+                    use_container_width=True
+                )    
+          
+                render_downloads(
+                "all_enzyme_comparison",
+                {
+                    "comparison_table": all_df
+                },
+                {
+                    "recognition_sites_chart": chart,                 
+                }
+            )
+  
