@@ -1,106 +1,98 @@
-# 제한효소 선택·탐색 및 예상 DNA 절단 패턴 분석 자동화
+# DNA Restriction Analyzer
 
-## 프로젝트 목적과 현재 상태
-여러 DNA 서열에서 지원 효소의 인식 부위와 절단 위치를 탐색하고,
-사용자가 고른 효소의 예상 조각 길이를 계산하는 과정을 자동화합니다.
-FASTA를 입력받아 효소별 탐색표와 선택 효소의 상세 CSV·그림을 저장합니다.
+## 프로젝트 소개
 
-- 절단 규칙을 확인한 제한효소 10종을 지원합니다.
-- 기본 선택은 EcoRI이며, 기본 실행은 선택한 효소만 분석합니다.
-- 부위·조각별 상세 CSV는 `--detailed`, 지원 효소 전체 탐색은 `--scan-all`을 명시해야 실행합니다.
-- AI 작업 환경에서 자동 테스트 25개 통과를 확인했습니다.
-- 사용자가 본인 컴퓨터에서 직접 실행·수정했는지는 아직 확인하지 않았습니다.
-- 실제 실험과 시간 절감 효과 측정은 하지 않았습니다.
-- 수업의 확정 평가표는 없으므로 적합성과 최종 범위는 교수님께 확인해야 합니다.
+**DNA Restriction Analyzer**는 FASTA 형식의 DNA 서열을 입력받아 제한효소 인식 부위를 탐색하고, 예상 절단 위치와 DNA 절편 정보를 계산하는 웹 기반 분석 프로그램입니다.
 
-## 목적
-**여러 FASTA 서열에 대해 지원 제한효소를 탐색하고, 선택한 효소의 예상 절단 결과를
-자동 계산·저장·시각화하는 것**입니다. 예시 데이터 비교는 프로그램 검증용입니다.
+프로그램의 핵심은 DNA 서열과 제한효소를 선택해 절단 양상을 분석하고 그 결과를 표와 그래프로 확인하는 것입니다. 여러 DNA 서열의 결과를 비교하는 기능은 프로그램의 활용 범위를 확인하고 입력 서열에 따른 차이를 살펴보기 위한 확장 기능으로 제공합니다.
 
-## 입력
-`dna_sequences.fasta`는 EcoRI 기능의 회귀 확인용 120 bp 교육용 인공 DNA 3개입니다.
-`multi_enzyme_examples.fasta`에는 지원 효소마다 짧은 확인용 서열이 있습니다.
-두 FASTA 모두 실제 생물의 유전자 서열이 아닙니다.
+본 프로그램의 결과는 입력된 서열과 제한효소의 인식·절단 규칙을 바탕으로 계산한 예측값이며, 실제 실험 결과를 대신하지 않습니다.
 
-## 가정과 좌표
-- 입력 가닥은 5′→3′로 적고, 상보 가닥이 존재하는 선형 이중가닥 DNA로 봅니다.
-- 지원 효소 10종: EcoRI, BamHI, HindIII, XhoI, PstI, KpnI, EcoRV, HaeIII, AluI, NotI.
-- `--list-enzymes`로 효소별 인식 서열과 입력 가닥 절단 표시를 확인할 수 있습니다.
-- 효소마다 인식 서열과 절단 오프셋을 적용합니다. EcoRI는 GAATTC의 G 뒤를,
-  PstI는 CTGCAG 인식 서열 내부의 효소별 절단 오프셋을 사용합니다.
-- 모든 인식 부위가 절단되는 완전 절단을 가정합니다.
-- 메틸화, 효소 반응 조건, 말단 근처 절단 효율, 비특이적 절단은 반영하지 않습니다.
-- 지원 목록 밖의 효소와 원형 DNA는 지원하지 않습니다.
-- 효소를 각각 탐색하는 기능과 여러 효소를 동시에 적용하는 기능은 다릅니다. 동시 절단은 미지원입니다.
-- recognition_start_1based는 인식 서열 첫 염기의 1부터 세는 위치입니다.
-- cut_after_bp는 입력 가닥 앞에서 해당 수의 염기 뒤를 자른다는 뜻입니다.
-- EcoRI에서는 인식 시작과 절단 위치 숫자가 우연히 같지만 다른 효소는 다를 수 있습니다.
-- 조각 길이는 입력 가닥의 절단 좌표 차이를 쓰는 통상적 길이 표기입니다.
-  상보 가닥의 엇갈린 절단에 따른 돌출 말단을 별도의 조각으로 세지 않습니다.
-- DNA_C의 30 bp 조각 2개도 각각 보존합니다. 조각 수와 겔 밴드 수는 다릅니다.
-- 그림은 예상 절단 지도와 조각 길이 비교이며 전기영동 시뮬레이션이 아닙니다.
+## 주요 기능
 
-## 내 컴퓨터의 터미널에서 실행
-Python이 설치되어 있어야 합니다. 이 README와 코드가 있는 폴더에서
-터미널을 열고 운영체제에 맞는 명령을 한 줄씩 실행합니다.
+- FASTA 형식의 DNA 서열 파일 업로드 (`.fasta`, `.fa`, `.fna`, `.txt`)
+- 여러 FASTA 파일 및 파일 내 여러 서열 등록
+- 10종 제한효소의 인식 부위 탐색
+- 선형 DNA와 원형 DNA 분석
+- 개별 DNA 서열에 대한 단일 제한효소 분석 또는 전체 제한효소 분석
+- 인식 부위 수, 예상 절단 위치, 예상 절편 수 및 절편 길이 계산
+- DNA 절단 지도와 예상 절편 길이 그래프 표시
+- 여러 DNA 서열의 제한효소 절단 패턴 비교
+- 분석 표와 그래프의 CSV, PNG 및 ZIP 다운로드
 
-Windows PowerShell:
-```powershell
-py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe analyze_restriction.py
-.\.venv\Scripts\python.exe test_restriction.py
-```
+## 지원 제한효소
 
-macOS / Linux:
+| 제한효소 | 인식 서열 |
+|---|---|
+| EcoRI | GAATTC |
+| BamHI | GGATCC |
+| HindIII | AAGCTT |
+| XhoI | CTCGAG |
+| PstI | CTGCAG |
+| KpnI | GGTACC |
+| EcoRV | GATATC |
+| HaeIII | GGCC |
+| AluI | AGCT |
+| NotI | GCGGCCGC |
+
+## 실행 방법
+
+Python이 설치된 환경에서 프로젝트 폴더로 이동한 뒤 필요한 라이브러리를 설치합니다.
+
 ```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python analyze_restriction.py
-.venv/bin/python test_restriction.py
+pip install -r requirements.txt
 ```
 
-기본 실행은 EcoRI만 분석합니다. 효소 선택은 `--enzyme PstI`, 상세 CSV 추가 생성은
-`--detailed`, 전체 효소 탐색은 `--scan-all`, 지원 목록은 `--list-enzymes`입니다.
+설치가 끝나면 다음 명령어로 웹 프로그램을 실행합니다.
 
-Windows PowerShell:
-```powershell
-.\.venv\Scripts\python.exe analyze_restriction.py --input my.fasta --enzyme PstI
-.\.venv\Scripts\python.exe analyze_restriction.py --input my.fasta --enzyme PstI --detailed
-.\.venv\Scripts\python.exe analyze_restriction.py --input my.fasta --scan-all --output scan_results
-.\.venv\Scripts\python.exe analyze_restriction.py --list-enzymes
-```
-
-macOS / Linux:
 ```bash
-.venv/bin/python analyze_restriction.py --input my.fasta --enzyme PstI
-.venv/bin/python analyze_restriction.py --input my.fasta --enzyme PstI --detailed
-.venv/bin/python analyze_restriction.py --input my.fasta --scan-all --output scan_results
-.venv/bin/python analyze_restriction.py --list-enzymes
+python -m streamlit run app.py
 ```
 
-기본 분석과 상세 분석은 `results`, 탐색 전용 결과는 `results_scan`에 저장합니다.
-`--scan-all`은 선택 효소 분석과 별개로 실행되며 두 기능을 자동으로 연이어 실행하지 않습니다.
-테스트 명령의 마지막에 `Ran 25 tests`와 `OK`가 나오면 자동 검사를 통과한 것입니다.
+터미널에 표시되는 로컬 주소를 웹 브라우저에서 열면 프로그램을 사용할 수 있습니다.
 
-## 출력
-- 기본 실행 (`results`): `summary.csv`, `digest_map.png`, `fragment_lengths.png`
-- `--detailed` 추가 실행 (`results`): 기본 파일에 `sites.csv`, `fragments.csv` 추가
-- `--scan-all` 실행 (`results_scan`): `enzyme_scan.csv`만 생성
-- `summary.csv`: 레코드별 효소·인식 서열·절단 표시·길이·상태·부위 수와 위치·조각 수·조각 길이 합계
-- `sites.csv`: 선택 효소 인식 부위별 시작·끝·절단 위치 (상세 옵션만)
-- `fragments.csv`: 선택 효소 조각별 입력 가닥 구간과 길이 (상세 옵션만)
-- `enzyme_scan.csv`: 모든 레코드×지원 효소의 인식 서열·절단 표시·부위 수·위치·상태 (전체 탐색만)
-- PNG 두 개는 선택 효소의 절단 지도와 조각 길이 그림입니다.
+## 프로그램 사용 방법
 
-긴 FASTA 입력도 CSV에는 전체 기록을 저장합니다. 가독성을 위해 지도는 앞 20개 서열,
-조각 길이 그림은 앞 40개 조각만 시각화할 수 있습니다.
+### 1. DNA 서열 등록
 
-CSV 목록 값은 세미콜론으로 구분합니다. 숫자 0은 정상 분석 결과이며,
-빈 계산값은 해당 행을 분석하지 못했다는 뜻입니다. 상태는 ok,
-empty_sequence, invalid_character로 구분합니다. 중복 ID는 record_no로 구분합니다.
-SeqIO는 FASTA를 읽는 동안 일부 공백을 정리할 수 있으므로 원본 파일의
-모든 서식 오류를 검출하는 프로그램은 아닙니다.
-결과는 같은 출력 폴더에 재실행하면 덮어씁니다. 모드를 바꾸면 해당 모드에서
-만들지 않는 이전 CSV·그림만 정리해 오래된 결과가 섞이지 않게 합니다.
-정상 레코드가 하나도 없으면 새 그림을 만들지 않고 이전 그림을 정리합니다.
+1. 사이드바에서 **데이터 관리**를 선택합니다.
+2. FASTA 파일을 업로드합니다. 여러 파일을 한 번에 선택할 수 있습니다.
+3. **DNA 서열 불러오기**를 눌러 분석할 서열을 등록합니다.
+4. 등록된 서열의 파일명 기반 이름, FASTA ID, 설명 및 길이를 확인할 수 있습니다.
+
+파일 하나에 서열이 하나 있으면 파일명을 서열 이름으로 사용합니다. 파일 하나에 여러 서열이 있으면 파일명 뒤에 순번을 붙여 구분합니다. FASTA 헤더의 ID와 설명은 별도로 표시됩니다.
+
+### 2. DNA 구조 선택
+
+사이드바의 **DNA 구조**에서 분석 대상에 맞게 **선형** 또는 **원형**을 선택합니다. 실제 DNA의 구조에 맞는 값을 선택해야 예상 절단 위치와 절편 계산이 적절하게 이루어집니다.
+
+### 3. 개별 서열 분석
+
+1. **개별 분석** 메뉴로 이동합니다.
+2. 분석할 DNA 서열을 선택합니다.
+3. **단일 효소 분석** 또는 **전체 효소 분석**을 선택합니다.
+4. 단일 효소 분석에서는 제한효소를 선택한 뒤 **분석 실행**을 누릅니다. 전체 효소 분석에서는 **전체 효소 분석 실행**을 누릅니다.
+5. 분석 요약, 절단 지도, 예상 절편 길이 그래프와 상세 결과를 확인하고 필요한 파일을 다운로드합니다.
+
+### 4. 여러 서열의 절단 패턴 비교
+
+**제한효소 절단 패턴 비교** 메뉴에서 등록된 여러 DNA 서열에 대해 단일 효소 또는 전체 효소 분석을 실행할 수 있습니다. 결과 표와 그래프를 통해 입력 서열별 인식 부위 수와 예상 절단 양상을 비교할 수 있습니다. 이 기능은 개별 서열 분석을 보완하는 비교·확장 기능입니다.
+
+## 분석 원리 및 해석 시 주의사항
+
+- 입력 DNA 서열에서 선택한 제한효소의 인식 부위를 탐색합니다.
+- 탐색한 위치와 효소별 절단 규칙을 바탕으로 예상 절단 위치를 계산합니다.
+- 계산된 절단 경계를 기준으로 예상 DNA 절편의 개수와 길이를 산출합니다.
+- 원형 DNA는 서열의 양 끝이 연결된 구조로 처리하며, 선형 DNA와 다른 절편 계산 규칙을 적용합니다.
+- 분석은 완전 절단을 가정한 컴퓨터 예측입니다.
+- 메틸화 상태, 효소 반응 조건, 반응 효율, 비특이적 절단 등 실제 실험 조건은 반영하지 않습니다.
+- 따라서 결과는 **예상 절단 패턴**으로 해석해야 하며, 실제 전기영동 밴드나 실험적 절단 여부를 직접 보여주는 결과는 아닙니다.
+- 서로 다른 DNA 서열을 비교할 때에는 서열 길이와 생물학적 대상의 차이를 고려해야 합니다. 제한효소 인식 부위의 차이만으로 생물종 간 진화적 관계를 단정할 수 없습니다.
+
+## 사용 기술
+
+- Python
+- Streamlit
+- Biopython
+- Pandas
+- Plotly
