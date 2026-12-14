@@ -25,7 +25,7 @@
 - `assembly_accession`: 대장균 파일의 assembly accession (해당하는 경우)
 - `fasta_file`: 이 저장소에서 FASTA 파일을 찾을 수 있는 상대 경로
 
-일부 파일명은 다운로드 당시의 이름을 유지하고 있다. 특히 옥수수의 `sequence (30).fasta` 등은 manifest의 accession과 대조하여 확인할 수 있다.
+파일명은 생물종 또는 샘플명과 accession을 확인할 수 있도록 정리하였다.
 
 ## 데이터 출처 및 재현
 
