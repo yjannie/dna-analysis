@@ -1,0 +1,33 @@
+group,species,sequence_type,strain_or_sample,sequence_accession,assembly_accession,fasta_file,source
+Bacteria,Escherichia coli,Chromosome,W3110,NC_007779.1,GCF_000010245.2,fasta/대장균_플라스미드 제외 염색체/GCF_000010245.2_ASM1024v1_genomic.fna,NCBI Nucleotide
+Bacteria,Escherichia coli,Chromosome,REL606,NC_012967.1,GCF_000017985.1,fasta/대장균_플라스미드 제외 염색체/GCF_000017985.1_ASM1798v1_genomic.fna,NCBI Nucleotide
+Bacteria,Escherichia coli,Chromosome,ATCC 8739,NC_010468.1,GCF_000019385.1,fasta/대장균_플라스미드 제외 염색체/GCF_000019385.1_ASM1938v1_genomic.fna,NCBI Nucleotide
+Bacteria,Escherichia coli,Chromosome,IAI1,NC_011741.1,GCF_000026265.1,fasta/대장균_플라스미드 제외 염색체/GCF_000026265.1_ASM2626v1_genomic.fna,NCBI Nucleotide
+Bacteria,Bacillus subtilis,Chromosome,BJ3-2,CP025941.1,,fasta/고초균_플라스미드 제외 염색체/고초균_BJ3-2_CP025941.1.fasta,NCBI Nucleotide
+Bacteria,Bacillus subtilis,Chromosome,DSM 1090,CP120622.2,,fasta/고초균_플라스미드 제외 염색체/고초균_DSM1090_CP120622.2.fasta,NCBI Nucleotide
+Bacteria,Bacillus subtilis,Chromosome,DSM 21393,CP120614.2,,fasta/고초균_플라스미드 제외 염색체/고초균_DSM21393_CP120614.2.fasta,NCBI Nucleotide
+Bacteria,Bacillus subtilis,Chromosome,Reference sequence,NC_000964.3,,fasta/고초균_플라스미드 제외 염색체/고초균_NC_000964.3.fasta,NCBI Nucleotide
+Animal,Gallus gallus,Mitochondrion,AY235570.1,AY235570.1,,fasta/닭_미트콘드리아/닭_AY235570.1.fasta,NCBI Nucleotide
+Animal,Gallus gallus,Mitochondrion,Emei,MT555047,,fasta/닭_미트콘드리아/닭_Emei_MT555047.fasta,NCBI Nucleotide
+Animal,Gallus gallus,Mitochondrion,Hetian,MT555048,,fasta/닭_미트콘드리아/닭_Hetian_MT555048.fasta,NCBI Nucleotide
+Animal,Gallus gallus,Mitochondrion,Luhua,MT555049,,fasta/닭_미트콘드리아/닭_Luhua_MT555049.fasta,NCBI Nucleotide
+Animal,Mus musculus,Mitochondrion,AY172335.1,AY172335.1,,fasta/생쥐_미트콘드리아/생쥐_AY172335.1.fasta,NCBI Nucleotide
+Animal,Mus musculus,Mitochondrion,KR020498.1,KR020498.1,,fasta/생쥐_미트콘드리아/생쥐_KR020498.1.fasta,NCBI Nucleotide
+Animal,Mus musculus,Mitochondrion,NC_005089.1,NC_005089.1,,fasta/생쥐_미트콘드리아/생쥐_NC_005089.1.fasta,NCBI Nucleotide
+Animal,Mus musculus,Mitochondrion,NC_010339.1,NC_010339.1,,fasta/생쥐_미트콘드리아/생쥐_NC_010339.1.fasta,NCBI Nucleotide
+Plant,Oryza sativa,Chloroplast,Minghui 63,CP054688.1,,fasta/벼_엽록체/벼_Minghui63_CP054688.1.fasta.fasta,NCBI Nucleotide
+Plant,Oryza sativa,Chloroplast,Reference sequence,NC_001320.1,,fasta/벼_엽록체/벼_NC_001320.1.fasta,NCBI Nucleotide
+Plant,Oryza sativa,Chloroplast,TN1,NC_031333.1,,fasta/벼_엽록체/벼_TN1_NC_031333.1.fasta.fasta,NCBI Nucleotide
+Plant,Oryza sativa,Chloroplast,Zhenshan 97,CP056064.1,,fasta/벼_엽록체/벼_Zhenshan97_CP056064.1.fasta.fasta,NCBI Nucleotide
+Plant,Arabidopsis thaliana,Chloroplast,MK353213,MK353213,,fasta/애기장대_엽록체/애기장대_MK353213.fasta.fasta,NCBI Nucleotide
+Plant,Arabidopsis thaliana,Chloroplast,MK380719,MK380719,,fasta/애기장대_엽록체/애기장대_MK380719.fasta.fasta,NCBI Nucleotide
+Plant,Arabidopsis thaliana,Chloroplast,MK380720,MK380720,,fasta/애기장대_엽록체/애기장대_MK380720.fasta.fasta,NCBI Nucleotide
+Plant,Arabidopsis thaliana,Chloroplast,Reference sequence,NC_000932.1,,fasta/애기장대_엽록체/애기장대_NC_000932.1.fasta,NCBI Nucleotide
+Plant,Zea mays,Chloroplast,A188,KF241980.1,,fasta/옥수수_엽록체/sequence (30).fasta,NCBI Nucleotide
+Plant,Zea mays,Chloroplast,B73,KF241981.1,,fasta/옥수수_엽록체/sequence (31).fasta,NCBI Nucleotide
+Plant,Zea mays,Chloroplast,B37N,KP966114.1,,fasta/옥수수_엽록체/sequence (32).fasta,NCBI Nucleotide
+Plant,Zea mays,Chloroplast,Reference sequence,NC_001666.2,,fasta/옥수수_엽록체/옥수수_NC_001666.2.fasta,NCBI Nucleotide
+Animal,Homo sapiens,Mitochondrion,AF346968.1,AF346968.1,,fasta/인간_미트콘드리아/인간_AF346968.1.fasta,NCBI Nucleotide
+Animal,Homo sapiens,Mitochondrion,AF346983.1,AF346983.1,,fasta/인간_미트콘드리아/인간_AF346983.1.fasta,NCBI Nucleotide
+Animal,Homo sapiens,Mitochondrion,AF347000.1,AF347000.1,,fasta/인간_미트콘드리아/인간_AF347000.1.fasta,NCBI Nucleotide
+Animal,Homo sapiens,Mitochondrion,Reference sequence,NC_012920.1,,fasta/인간_미트콘드리아/인간_NC_012920.1.fasta,NCBI Nucleotide
