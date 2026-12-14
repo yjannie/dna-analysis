@@ -21,7 +21,7 @@
 
 각 FASTA 파일의 생물종, DNA 종류, 균주 또는 샘플명, NCBI accession 및 저장소 내 파일 경로는 [data_manifest.csv](data_manifest.csv)에 기록하였다.
 
-- `sequence_accession`: FASTA 서열 레코드의 accession.version
+- `sequence_accession`: FASTA 서열 레코드의 accession (파일명에 버전 번호가 표시된 경우 해당 버전 포함)
 - `assembly_accession`: 대장균 파일의 assembly accession (해당하는 경우)
 - `fasta_file`: 이 저장소에서 FASTA 파일을 찾을 수 있는 상대 경로
 
